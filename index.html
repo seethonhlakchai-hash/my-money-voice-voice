@@ -143,9 +143,13 @@ const resultBox =
 const startBtn =
   document.getElementById("start");
 
-const PARENT_ORIGIN =
-  "https://script.google.com";
-
+const PARENT_ORIGIN = (() => {
+  try {
+    return new URL(document.referrer).origin;
+  } catch (e) {
+    return "https://script.google.com";
+  }
+})();
 const SR =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
