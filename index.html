@@ -4,173 +4,388 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16794b">
+
 <title>My Money Voice - Voice Module</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;padding:20px;
- font-family:Arial,"Noto Sans Thai",sans-serif;
- background:#f3f7f4;color:#183126;
+* {
+  box-sizing: border-box;
 }
-main{
- max-width:480px;margin:35px auto;
- background:white;border-radius:20px;
- padding:24px;box-shadow:0 5px 25px #0001;
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial,"Noto Sans Thai",sans-serif;
+  background: #f3f7f4;
+  color: #183126;
 }
-h2{font-size:22px;margin:0 0 12px}
-p{font-size:15px;line-height:1.7;color:#66756c}
-button{
- width:100%;padding:17px;border:0;
- border-radius:12px;background:#16794b;
- color:white;font-size:18px;font-weight:bold;
- cursor:pointer;
+
+main {
+  width: 100%;
+  max-width: 480px;
+  margin: 25px auto;
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 5px 25px #0001;
 }
-button:disabled{opacity:.6}
-#status{
- margin-top:18px;padding:14px;
- background:#f1f6f2;border-radius:10px;
- min-height:55px;line-height:1.6;
- font-size:15px;
+
+h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
 }
-#result{
- margin-top:15px;padding:14px;
- border:1px solid #dce9df;border-radius:10px;
- min-height:50px;overflow-wrap:anywhere;
+
+p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #66756c;
 }
-.back{background:#eaf3ed;color:#17643d;margin-top:12px}
+
+button {
+  width: 100%;
+  padding: 17px;
+  border: 0;
+  border-radius: 12px;
+  background: #16794b;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+}
+
+button.listening {
+  background: #c0392b;
+}
+
+#status {
+  margin-top: 18px;
+  padding: 14px;
+  background: #f1f6f2;
+  border-radius: 10px;
+  min-height: 55px;
+  line-height: 1.6;
+  font-size: 15px;
+}
+
+#result {
+  margin-top: 15px;
+  padding: 14px;
+  border: 1px solid #dce9df;
+  border-radius: 10px;
+  min-height: 50px;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  background: #eaf3ed;
+  color: #17643d;
+  margin-top: 12px;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 12px;
+  }
+
+  main {
+    margin: 12px auto;
+    padding: 20px;
+  }
+}
 </style>
 </head>
-<body>
-<main>
-<h2>🎙️ รับเสียงภาษาไทย</h2>
-<p>พูดรายการที่ต้องการบันทึก เช่น</p>
-<p>• จ่ายค่าอาหาร 250 บาท<br>
-• รับเงินเดือน 25,000 บาท<br>
-• ซื้อของเข้าบ้าน 1,200 บาท</p>
 
-<button id="start">🎤 เริ่มพูด</button>
-<div id="status">พร้อมรับเสียง กรุณากดปุ่มเริ่มพูด</div>
-<div id="result">ข้อความที่รับเสียงจะปรากฏที่นี่</div>
-<button class="back" id="close">กลับหน้าบันทึก</button>
+<body>
+
+<main>
+
+<h2>🎙️ รับเสียงภาษาไทย</h2>
+
+<p>พูดรายการที่ต้องการบันทึก เช่น</p>
+
+<p>
+• จ่ายค่าอาหาร 250 บาท<br>
+• รับเงินเดือน 25,000 บาท<br>
+• ซื้อของเข้าบ้าน 1,200 บาท
+</p>
+
+<button id="start" type="button">
+🎤 เริ่มพูด
+</button>
+
+<div id="status" aria-live="polite">
+พร้อมรับเสียง กรุณากดปุ่มเริ่มพูด
+</div>
+
+<div id="result" aria-live="polite">
+ข้อความที่รับเสียงจะปรากฏที่นี่
+</div>
+
+<button class="back" id="close" type="button">
+กลับหน้าบันทึก
+</button>
+
 </main>
 
 <script>
-const statusBox=document.getElementById("status");
-const resultBox=document.getElementById("result");
-const startBtn=document.getElementById("start");
 
-const SR=window.SpeechRecognition||
-         window.webkitSpeechRecognition;
+const statusBox =
+  document.getElementById("status");
 
-let recognition=null;
-let completed=false;
+const resultBox =
+  document.getElementById("result");
 
-function send(type,data={}){
- if(window.opener&&!window.opener.closed){
-  window.opener.postMessage(
-   Object.assign({type},data),"*"
+const startBtn =
+  document.getElementById("start");
+
+const PARENT_ORIGIN =
+  "https://script.google.com";
+
+const SR =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition = null;
+let completed = false;
+let isListening = false;
+
+function send(type, data = {}) {
+
+  const message = Object.assign(
+    { type: type },
+    data
   );
- }
-}
 
-function stopRecognition(){
- if(recognition){
-  try{recognition.stop()}catch(e){}
- }
-}
+  // ส่งกลับ Apps Script
+  if (window.parent && window.parent !== window) {
 
-function startListening(){
- if(!SR){
-  statusBox.textContent=
-   "เบราว์เซอร์ไม่รองรับระบบรับเสียง กรุณาใช้ Chrome";
-  return;
- }
+    window.parent.postMessage(
+      message,
+      PARENT_ORIGIN
+    );
 
- if(recognition){
-  stopRecognition();
-  return;
- }
-
- completed=false;
- recognition=new SR();
- recognition.lang="th-TH";
- recognition.continuous=false;
- recognition.interimResults=true;
- recognition.maxAlternatives=1;
-
- startBtn.textContent="🔴 กำลังฟัง...";
-
- statusBox.textContent=
-  "กำลังฟัง กรุณาพูดรายการและจำนวนเงิน";
-
- recognition.onresult=e=>{
-  let text="";
-  for(let i=e.resultIndex;i<e.results.length;i++){
-   text+=e.results[i][0].transcript;
+    return;
   }
 
-  resultBox.textContent=text;
+  // รองรับการเปิดหน้าโดยตรง
+  if (window.opener && !window.opener.closed) {
 
-  const last=e.results[e.results.length-1];
-  if(last&&last.isFinal){
-   completed=true;
-   const finalText=text.trim();
-
-   if(finalText){
-    statusBox.textContent="รับเสียงสำเร็จ กำลังส่งข้อมูล...";
-    send("MMV_VOICE_RESULT",{text:finalText});
-    startBtn.textContent="✓ รับเสียงแล้ว";
-    startBtn.disabled=true;
-   }
+    window.opener.postMessage(
+      message,
+      "*"
+    );
   }
- };
+}
 
- recognition.onerror=e=>{
-  const errors={
-   "not-allowed":"ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาตรวจสอบสิทธิ์",
-   "service-not-allowed":"บริการรับเสียงไม่อนุญาตให้ใช้งาน",
-   "audio-capture":"ไม่พบไมโครโฟน",
-   "no-speech":"ไม่ได้ยินเสียงพูด กรุณาลองใหม่",
-   "network":"เชื่อมต่อบริการรับเสียงไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต",
-   "aborted":"ยกเลิกการรับเสียง"
+function stopRecognition() {
+
+  if (recognition) {
+
+    try {
+      recognition.stop();
+    } catch(e) {}
+
+  }
+}
+
+function resetButton() {
+
+  isListening = false;
+
+  startBtn.classList.remove("listening");
+
+  startBtn.textContent = "🎤 เริ่มพูดอีกครั้ง";
+
+  startBtn.disabled = false;
+
+}
+
+function startListening() {
+
+  if (!SR) {
+
+    statusBox.textContent =
+      "เบราว์เซอร์ไม่รองรับระบบรับเสียง กรุณาใช้ Chrome";
+
+    return;
+  }
+
+  if (isListening) {
+
+    stopRecognition();
+
+    return;
+  }
+
+  completed = false;
+
+  recognition = new SR();
+
+  recognition.lang = "th-TH";
+
+  recognition.continuous = false;
+
+  recognition.interimResults = true;
+
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = function() {
+
+    isListening = true;
+
+    startBtn.classList.add("listening");
+
+    startBtn.textContent =
+      "🔴 กำลังฟัง... แตะเพื่อหยุด";
+
+    statusBox.textContent =
+      "กำลังฟัง กรุณาพูดรายการและจำนวนเงิน";
+
+    resultBox.textContent = "";
+
   };
 
-  statusBox.textContent=
-   errors[e.error]||("เกิดข้อผิดพลาด: "+e.error);
+  recognition.onresult = function(event) {
 
-  send("MMV_VOICE_ERROR",{
-   message:statusBox.textContent
-  });
- };
+    let text = "";
 
- recognition.onend=()=>{
-  recognition=null;
+    for (
+      let i = event.resultIndex;
+      i < event.results.length;
+      i++
+    ) {
 
-  if(!completed){
-   startBtn.textContent="🎤 เริ่มพูดอีกครั้ง";
-   startBtn.disabled=false;
+      text += event.results[i][0].transcript;
+
+    }
+
+    resultBox.textContent = text;
+
+    const last =
+      event.results[event.results.length - 1];
+
+    if (last && last.isFinal) {
+
+      const finalText = text.trim();
+
+      if (!finalText) return;
+
+      completed = true;
+
+      statusBox.textContent =
+        "✓ รับเสียงสำเร็จ กำลังส่งข้อมูลกลับหน้าบันทึก";
+
+      startBtn.textContent = "✓ รับเสียงแล้ว";
+
+      startBtn.disabled = true;
+
+      send("MMV_VOICE_RESULT", {
+        text: finalText
+      });
+
+    }
+
+  };
+
+  recognition.onerror = function(event) {
+
+    const errors = {
+
+      "not-allowed":
+        "ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาอนุญาต Microphone",
+
+      "service-not-allowed":
+        "บริการรับเสียงไม่อนุญาตให้ใช้งาน",
+
+      "audio-capture":
+        "ไม่พบไมโครโฟน กรุณาตรวจสอบไมโครโฟน",
+
+      "no-speech":
+        "ไม่ได้ยินเสียงพูด กรุณาลองใหม่",
+
+      "network":
+        "เชื่อมต่อบริการรับเสียงไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต",
+
+      "aborted":
+        "ยกเลิกการรับเสียง"
+
+    };
+
+    statusBox.textContent =
+      errors[event.error] ||
+      "เกิดข้อผิดพลาด: " + event.error;
+
+    send("MMV_VOICE_ERROR", {
+      message: statusBox.textContent
+    });
+
+  };
+
+  recognition.onend = function() {
+
+    recognition = null;
+
+    isListening = false;
+
+    startBtn.classList.remove("listening");
+
+    if (!completed) {
+
+      startBtn.textContent =
+        "🎤 เริ่มพูดอีกครั้ง";
+
+      startBtn.disabled = false;
+
+    }
+
+  };
+
+  try {
+
+    recognition.start();
+
+  } catch(e) {
+
+    recognition = null;
+
+    resetButton();
+
+    statusBox.textContent =
+      "เริ่มรับเสียงไม่ได้: " + e.message;
+
   }
- };
 
- try{
-  recognition.start();
- }catch(e){
-  recognition=null;
-  startBtn.textContent="🎤 ลองอีกครั้ง";
-  statusBox.textContent="เริ่มรับเสียงไม่ได้: "+e.message;
- }
 }
 
-startBtn.addEventListener("click",startListening);
+startBtn.addEventListener(
+  "click",
+  startListening
+);
 
-document.getElementById("close").onclick=()=>{
- stopRecognition();
- if(window.opener&&!window.opener.closed){
-  window.close();
- }else{
-  statusBox.textContent="สามารถกลับไปยังหน้าบันทึกได้";
- }
-};
+document.getElementById("close")
+  .addEventListener("click", function() {
+
+    stopRecognition();
+
+    if (window.parent !== window) {
+
+      send("MMV_VOICE_CLOSE");
+
+    } else {
+
+      statusBox.textContent =
+        "สามารถกลับไปยังหน้าบันทึกได้";
+
+    }
+
+  });
+
 </script>
+
 </body>
 </html>
